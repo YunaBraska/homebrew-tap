@@ -27,8 +27,8 @@ class Podlord < Formula
 
   def caveats
     <<~EOS
-      PodLord uses the host's OpenGL libraries.
-      On Ubuntu or Debian, install libopengl0 if it is not already present.
+      PodLord uses system OpenGL and PulseAudio libraries.
+      On Ubuntu or Debian, install libopengl0 and libpulse0 if needed.
     EOS
   end
 

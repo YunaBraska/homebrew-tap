@@ -24,6 +24,13 @@ class Squadspeak < Formula
     bin.write_exec_script libexec/"bin/squadspeak"
   end
 
+  def caveats
+    <<~EOS
+      The Linux package targets Ubuntu 26.04 and uses its Qt, audio and codec libraries.
+      See #{homepage}install.html for the system prerequisites.
+    EOS
+  end
+
   test do
     assert_match version.to_s, shell_output("#{bin}/squadspeak --version")
   end
