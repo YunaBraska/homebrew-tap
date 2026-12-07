@@ -1,0 +1,30 @@
+class Squadspeak < Formula
+  desc "Voice and chat for local networks and private servers"
+  homepage "https://yunabraska.github.io/SquadSpeak/"
+  version "2026.11.16"
+  license "GPL-3.0-only"
+
+  on_intel do
+    # yuna-release: YunaBraska/SquadSpeak
+    # yuna-release-asset: squadspeak-linux-x86_64.tar.gz
+    url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-linux-x86_64.tar.gz"
+    sha256 "bbc6d512802bf8602d9e6edb0252847653247735c71170671191dcf029e168df"
+  end
+
+  on_arm do
+    # yuna-release-asset: squadspeak-linux-aarch64.tar.gz
+    url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-linux-aarch64.tar.gz"
+    sha256 "d104d0b1d1033ad718545267834ffe0c997297875511d510f3aae6ed10a75c1c"
+  end
+
+  depends_on :linux
+
+  def install
+    libexec.install Dir["*"]
+    bin.write_exec_script libexec/"bin/squadspeak"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/squadspeak --version")
+  end
+end

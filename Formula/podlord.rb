@@ -21,12 +21,11 @@ class Podlord < Formula
   depends_on :linux
 
   def install
-    libexec.install Dir["podlord/*"]
-    bin.install_symlink libexec/"Podlord.App" => "podlord"
+    libexec.install Dir["*"]
+    bin.write_exec_script libexec/"podlord"
   end
 
   test do
-    assert_path_exists bin/"podlord"
-    assert_path_exists libexec/"Assets"
+    assert_match version.to_s, shell_output("#{bin}/podlord --version")
   end
 end
