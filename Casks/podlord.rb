@@ -15,5 +15,5 @@ cask "podlord" do
 
   depends_on macos: :monterey
 
-  app "Podlord.app"
+  app "podlord-native.app", target: "Podlord.app"
 end

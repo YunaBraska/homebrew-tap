@@ -21,12 +21,19 @@ class Podlord < Formula
   depends_on :linux
 
   def install
-    libexec.install Dir["podlord/*"]
-    bin.install_symlink libexec/"Podlord.App" => "podlord"
+    libexec.install Dir["*"]
+    bin.write_exec_script libexec/"podlord"
+  end
+
+  def caveats
+    <<~EOS
+      PodLord uses system OpenGL and PulseAudio libraries.
+      On Ubuntu or Debian, install libopengl0 and libpulse0 if needed.
+    EOS
   end
 
   test do
-    assert_path_exists bin/"podlord"
-    assert_path_exists libexec/"Assets"
+    # The published Qt bundle has no offscreen plugin. Start Xvfb inside the test sandbox.
+    assert_match version.to_s, shell_output("xvfb-run -a #{bin}/podlord --version")
   end
 end

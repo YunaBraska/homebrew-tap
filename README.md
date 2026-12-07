@@ -6,10 +6,13 @@ This repository is a Homebrew tap for projects under `YunaBraska`.
 
 ```bash
 brew tap yunabraska/tap
-brew install --cask yunabraska/tap/podlord   # macOS
-brew install yunabraska/tap/podlord          # Linux
-brew upgrade yunabraska/tap/podlord
-brew install --cask sentrio
+brew install --cask yunabraska/tap/podlord      # macOS
+brew install --formula yunabraska/tap/podlord   # Linux
+brew install --cask yunabraska/tap/squadspeak   # macOS
+brew install --formula yunabraska/tap/squadspeak # Linux
+brew install --cask yunabraska/tap/issuelight   # macOS
+brew install --cask yunabraska/tap/pearchha     # macOS
+brew install --cask yunabraska/tap/sentrio      # macOS
 ```
 
 Casks and formulae are updated automatically from public upstream GitHub Releases.
