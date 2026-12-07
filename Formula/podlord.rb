@@ -25,6 +25,13 @@ class Podlord < Formula
     bin.write_exec_script libexec/"podlord"
   end
 
+  def caveats
+    <<~EOS
+      PodLord uses the host's OpenGL libraries.
+      On Ubuntu or Debian, install libopengl0 if it is not already present.
+    EOS
+  end
+
   test do
     assert_match version.to_s, shell_output("#{bin}/podlord --version")
   end

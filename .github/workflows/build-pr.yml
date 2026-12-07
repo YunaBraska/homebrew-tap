@@ -66,6 +66,10 @@ jobs:
       - name: Set up Homebrew
         id: brew
         uses: Homebrew/actions/setup-homebrew@a3493777b0b3a3c94d72caf072fbc211ce2c4ee8
+      - name: Install Linux desktop runtime prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libopengl0
       - name: Install and test the changed Linux formulae
         env:
           FORMULAE: ${{ needs.formula.outputs.changed-formulae }}
@@ -76,6 +80,7 @@ jobs:
           set -eu
           test -n "${TAP}"
           formulae=$(printf '%s\n' "${FORMULAE}" | jq -er '.[]')
+          failed=0
           for formula in ${formulae}; do
             package="${TAP}/${formula}"
             requirements=$(brew info --json=v2 --formula "${package}" | jq -r '.formulae[0].requirements | any(.[]; .name == "macos")')
@@ -83,6 +88,8 @@ jobs:
               printf '%s is macOS-only.\n' "${package}"
               continue
             fi
-            brew install --formula "${package}"
-            brew test "${package}"
+            if ! { brew install --formula "${package}" && brew test "${package}"; }; then
+              failed=1
+            fi
           done
+          test "${failed}" -eq 0
