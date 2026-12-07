@@ -33,6 +33,8 @@ class Podlord < Formula
   end
 
   test do
+    # Homebrew's test sandbox does not connect to a display server.
+    ENV["QT_QPA_PLATFORM"] = "offscreen"
     assert_match version.to_s, shell_output("#{bin}/podlord --version")
   end
 end
