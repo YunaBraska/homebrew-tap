@@ -17,6 +17,8 @@ jobs:
   formula:
     runs-on: macos-latest
     timeout-minutes: 15
+    outputs:
+      changed-formulae: ${{ steps.audit.outputs.changed-formulae }}
     permissions:
       contents: read
     steps:
@@ -27,10 +29,11 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       - name: "🍺 Audit"
+        id: audit
         shell: sh
         run: |
           set -eu
-          git diff --name-only origin/main...HEAD -- Casks Formula | while IFS= read -r formula; do
+          git diff --name-only --diff-filter=AM origin/main...HEAD -- Casks Formula | while IFS= read -r formula; do
             case "${formula}" in
               Casks/*)
                 brew style "${formula}"
@@ -40,3 +43,58 @@ jobs:
                 ;;
             esac
           done
+          formulae=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- Formula | jq -Rsc 'split("\n") | map(select(endswith(".rb"))) | map(split("/")[-1] | sub("\\.rb$"; ""))')
+          echo "changed-formulae=${formulae}" >> "${GITHUB_OUTPUT}"
+
+  linux:
+    needs: formula
+    if: needs.formula.outputs.changed-formulae != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the verified ref
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Set up Homebrew
+        id: brew
+        uses: Homebrew/actions/setup-homebrew@a3493777b0b3a3c94d72caf072fbc211ce2c4ee8
+      - name: Install Linux desktop runtime prerequisites
+        run: |
+          sudo apt-get update
+          # Use the same distro runtime as the published SquadSpeak Linux archive.
+          sudo apt-get install --yes --no-install-recommends \
+            libopengl0 libgl1 libegl1 libpulse0 libopus0 libsamplerate0 libsecret-1-0 \
+            libavcodec62 libavformat62 libavutil60 libswscale9 libswresample6 \
+            libqt6widgets6 libqt6quickcontrols2-6 libqt6sql6-sqlite qt6-qpa-plugins \
+            xvfb xauth
+      - name: Install and test the changed Linux formulae
+        env:
+          FORMULAE: ${{ needs.formula.outputs.changed-formulae }}
+          TAP: ${{ steps.brew.outputs.tap-name }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        shell: sh
+        run: |
+          set -eu
+          test -n "${TAP}"
+          formulae=$(printf '%s\n' "${FORMULAE}" | jq -er '.[]')
+          failed=0
+          for formula in ${formulae}; do
+            package="${TAP}/${formula}"
+            requirements=$(brew info --json=v2 --formula "${package}" | jq -r '.formulae[0].requirements | any(.[]; .name == "macos")')
+            if [ "${requirements}" = 'true' ]; then
+              printf '%s is macOS-only.\n' "${package}"
+              continue
+            fi
+            if ! { brew install --formula "${package}" && brew test "${package}"; }; then
+              failed=1
+            fi
+          done
+          test "${failed}" -eq 0
