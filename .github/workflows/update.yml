@@ -192,27 +192,41 @@ jobs:
           done
 
           git diff --check
-          if [ ! -s "${changed_files}" ]; then
-            echo 'Formulae are current.'
-            exit 0
+          if [ -s "${changed_files}" ]; then
+            while IFS= read -r formula; do
+              brew style "${formula}"
+            done < "${changed_files}"
+            git diff -- Casks Formula
           fi
-          while IFS= read -r formula; do
-            brew style "${formula}"
-          done < "${changed_files}"
-          git diff -- Casks Formula
 
           if [ "${dry_run}" = 'true' ]; then
             exit 0
           fi
 
-          while IFS= read -r formula; do
-            git add -- "${formula}"
-          done < "${changed_files}"
-          git commit -m 'brew: update releases'
+          if [ -s "${changed_files}" ]; then
+            while IFS= read -r formula; do
+              git add -- "${formula}"
+            done < "${changed_files}"
+            git commit -m 'brew: update releases'
+          fi
+
+          # An unchanged bot branch can still contain an unpublished update.
+          if git diff --quiet origin/main HEAD; then
+            echo 'The published tap is current.'
+            exit 0
+          fi
           git push origin "${branch}"
           pr=$(gh pr list --base main --head "${branch}" --state open --json number --jq '.[0].number')
-          if [ -n "${pr}" ]; then
-            printf 'pr=%s\n' "${pr}"
+          if [ -z "${pr}" ]; then
+            gh pr create --base main --head "${branch}" --title 'brew: update releases' --body 'Update packages to the current stable release.'
+          fi
+
+          # GITHUB_TOKEN opens PRs whose automatic build needs human approval.
+          # Weekly maintenance accepts the normal build dispatched for this commit.
+          commit=$(git rev-parse HEAD)
+          build_exists=$(gh run list --workflow build-pr.yml --event workflow_dispatch --commit "${commit}" --json conclusion --jq 'any(.[]; .conclusion != "cancelled")')
+          if [ "${build_exists}" = 'false' ]; then
+            gh workflow run build-pr.yml --ref "${branch}" -f ref="${commit}"
           else
-            gh pr create --base main --head "${branch}" --title 'brew: update releases' --body ''
+            echo "The formula build has already been dispatched for ${commit}."
           fi
