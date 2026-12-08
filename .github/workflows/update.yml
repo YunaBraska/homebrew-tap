@@ -224,7 +224,9 @@ jobs:
           # GITHUB_TOKEN opens PRs whose automatic build needs human approval.
           # Weekly maintenance accepts the normal build dispatched for this commit.
           commit=$(git rev-parse HEAD)
-          build_exists=$(gh run list --workflow build-pr.yml --event workflow_dispatch --commit "${commit}" --json conclusion --jq 'any(.[]; .conclusion != "cancelled")')
+          # A GitHub startup failure never ran the build. Try again on the next update.
+          build_exists=$(gh run list --workflow build-pr.yml --event workflow_dispatch --commit "${commit}" \
+            --json conclusion --jq 'any(.[]; .conclusion != "cancelled" and .conclusion != "startup_failure")')
           if [ "${build_exists}" = 'false' ]; then
             gh workflow run build-pr.yml --ref "${branch}" -f ref="${commit}"
           else
