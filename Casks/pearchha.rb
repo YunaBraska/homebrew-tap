@@ -1,8 +1,8 @@
 cask "pearchha" do
   # yuna-release: YunaBraska/pearch_ha
-  version "2026.12.1"
+  version "2026.12.8"
   # yuna-release-asset: PearchHA-{version}.zip
-  sha256 "a377f2352e9b8e29f4c836d51a92de2d3e82d6c69ea60a0751b9e6e93b99e7a8"
+  sha256 "3c60b1cb62ce8e24239a418d8d6b31b32b2b7fb8b6469109417e481d0ecef90e"
 
   url "https://github.com/YunaBraska/pearch_ha/releases/download/#{version}/PearchHA-#{version}.zip",
       verified: "github.com/YunaBraska/pearch_ha/"
