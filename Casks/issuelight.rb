@@ -1,8 +1,8 @@
 cask "issuelight" do
   # yuna-release: YunaBraska/issuelight
-  version "2026.12.12"
+  version "2026.12.15"
   # yuna-release-asset: IssueLight-{version}-macos-universal.zip
-  sha256 "47bf8b4097b6fed1b6fc7ae64bce0d85cbc3c4ac9bc8e823516d0f1c7bc859fd"
+  sha256 "81c87b3585ff44d6be662aa30080c53e808618967d82d9f383424814002332aa"
 
   url "https://github.com/YunaBraska/issuelight/releases/download/#{version}/IssueLight-#{version}-macos-universal.zip"
   name "IssueLight"
