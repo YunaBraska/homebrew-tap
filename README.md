@@ -19,11 +19,14 @@ Casks and formulae are updated automatically from public upstream GitHub Release
 
 Add one `# yuna-release: owner/repository` marker and one
 `# yuna-release-asset: name-{version}.zip` marker for each platform asset. The
-tap workflow downloads every declared asset from the latest stable release,
-updates its version, URL, and SHA-256, then opens one `bot/maintenance-*` PR.
-It dispatches formula CI for that exact branch commit; central weekly maintenance
-merges it when green. When reusing that bot branch, the updater first merges
-current `main`; a conflict leaves the remote branch untouched.
+tap reads the latest stable releases, verifies changed downloads against GitHub's
+SHA-256 digests and updates versions and checksums. URLs use `#{version}`.
+The weekly dispatcher requests a sync when a release appears. Daily reconciliation
+also catches releases outside that batch. Manual runs preview changes by default.
+
+The tap runs the same formula checks on the exact generated commit in a read-only
+job. It merges only its own update PR after verification, provided both the head
+and base are unchanged. An unchanged version with different checksums needs review.
 
 An architecture-specific cask keeps Homebrew's normal `arch` and dual
 `sha256 arm:` / `intel:` stanza. Its markers name the ARM64 and x64 release

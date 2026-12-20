@@ -2,12 +2,11 @@ name: 🍺 CD · Update
 
 on:
   schedule:
-    - cron: '0 20 * * *'
+    - cron: '37 20 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Dry run.
-        required: true
+        description: Preview without pushing or merging.
         default: true
         type: boolean
 
@@ -19,216 +18,88 @@ concurrency:
 
 jobs:
   update:
-    runs-on: macos-latest
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      actions: write
       contents: write
       pull-requests: write
+    outputs:
+      head: ${{ steps.sync.outputs.head }}
+      base: ${{ steps.sync.outputs.base }}
+      pr: ${{ steps.sync.outputs.pr }}
     steps:
-      - name: "🧑‍💻 Checkout"
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
-          fetch-depth: 0
-          token: ${{ github.token }}
-
-      - name: "🍺 Update"
+          ref: main
+      - id: sync
         env:
           GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
         shell: sh
         run: |
           set -eu
-          dry_run="${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}"
-          branch='bot/maintenance-homebrew'
-          changed_files="${RUNNER_TEMP}/homebrew-changed-files"
-          assets_dir="${RUNNER_TEMP}/homebrew-assets"
-          : > "${changed_files}"
-          mkdir -p "${assets_dir}"
-
-          if [ "${dry_run}" = 'false' ]; then
-            git fetch origin main
-            if git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
-              git fetch origin "refs/heads/${branch}:refs/remotes/origin/${branch}"
-              git switch --track -c "${branch}" "origin/${branch}"
-            else
-              git switch -c "${branch}"
-            fi
-            git config user.name 'Kira Bot'
-            git config user.email 'kira@noreply.github.com'
-            git merge --no-edit origin/main
-          fi
-
-          find Casks Formula -type f -name '*.rb' 2>/dev/null | sort | while IFS= read -r formula; do
-            repository=$(sed -n 's/^[[:space:]]*# yuna-release:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "${formula}")
-            if [ -z "${repository}" ]; then
-              continue
-            fi
-            if [ "$(printf '%s\n' "${repository}" | wc -l | tr -d ' ')" -ne 1 ]; then
-              echo "${formula}: exactly one yuna-release marker is required." >&2
-              exit 1
-            fi
-
-            version=$(gh release list --repo "${repository}" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
-            test -n "${version}"
-            next="${formula}.next"
-            cp "${formula}" "${next}"
-            assets=$(sed -n 's/^[[:space:]]*# yuna-release-asset:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "${next}")
-            if [ -z "${assets}" ]; then
-              echo "${formula}: at least one yuna-release-asset marker is required." >&2
-              exit 1
-            fi
-
-            for asset_template in ${assets}; do
-              asset=$(printf '%s\n' "${asset_template}" | sed "s/{version}/${version}/g")
-              url="https://github.com/${repository}/releases/download/${version}/${asset}"
-              asset_file="${assets_dir}/${asset}"
-              curl --fail --location --output "${asset_file}" "${url}"
-              test -f "${asset_file}"
-              sha256=$(shasum -a 256 "${asset_file}" | awk '{print $1}')
-              if grep -q '^[[:space:]]*sha256[[:space:]]*arm:' "${next}"; then
-                case "${asset}" in
-                  *-arm64.*)
-                    cask_arch='arm'
-                    ;;
-                  *-x64.*|*-x86_64.*|*-amd64.*)
-                    cask_arch='intel'
-                    ;;
-                  *)
-                    echo "${formula}: cannot map ${asset} to a cask architecture." >&2
-                    exit 1
-                    ;;
-                esac
-                if ! grep -q '#{version}' "${next}"; then
-                  echo "${formula}: architecture-specific casks require a version URL." >&2
-                  exit 1
-                fi
-                awk -v cask_arch="${cask_arch}" -v sha256="${sha256}" '
-                  cask_arch == "arm" && /^[[:space:]]*sha256[[:space:]]+arm:/ {
-                    prefix = $0
-                    sub(/".*/, "", prefix)
-                    suffix = $0
-                    sub(/^[^"]*"[^"]*"/, "", suffix)
-                    print prefix "\"" sha256 "\"" suffix
-                    written = 1
-                    next
-                  }
-                  cask_arch == "intel" && /^[[:space:]]*(intel|x86_64):/ {
-                    prefix = $0
-                    sub(/".*/, "", prefix)
-                    suffix = $0
-                    sub(/^[^"]*"[^"]*"/, "", suffix)
-                    print prefix "\"" sha256 "\"" suffix
-                    written = 1
-                    next
-                  }
-                  { print }
-                  END {
-                    if (!written) {
-                      exit 1
-                    }
-                  }
-                ' "${next}" > "${next}.asset"
-              else
-                awk -v asset_template="${asset_template}" -v sha256="${sha256}" -v url="${url}" '
-                  /^[[:space:]]*# yuna-release-asset:[[:space:]]*/ {
-                    marker = $0
-                    sub(/^[[:space:]]*# yuna-release-asset:[[:space:]]*/, "", marker)
-                    active = marker == asset_template
-                  }
-                  active && /^[[:space:]]*url "/ && !url_written {
-                    if (index($0, "#{version}") == 0) {
-                      indent = substr($0, 1, match($0, /[^[:space:]]/) - 1)
-                      suffix = $0
-                      sub(/^[^"]*"[^"]*"/, "", suffix)
-                      print indent "url \"" url "\"" suffix
-                    } else {
-                      print
-                    }
-                    url_written = 1
-                    next
-                  }
-                  active && /^[[:space:]]*sha256 "/ && !sha256_written {
-                    indent = substr($0, 1, match($0, /[^[:space:]]/) - 1)
-                    print indent "sha256 \"" sha256 "\""
-                    sha256_written = 1
-                    next
-                  }
-                  { print }
-                  END {
-                    if (!url_written || !sha256_written) {
-                      exit 1
-                    }
-                  }
-                ' "${next}" > "${next}.asset"
-              fi
-              mv "${next}.asset" "${next}"
-            done
-
-            awk -v version="${version}" '
-              /^[[:space:]]*version "/ && !version_written {
-                indent = substr($0, 1, match($0, /[^[:space:]]/) - 1)
-                print indent "version \"" version "\""
-                version_written = 1
-                next
-              }
-              { print }
-              END {
-                if (!version_written) {
-                  exit 1
-                }
-              }
-            ' "${next}" > "${next}.version"
-            mv "${next}.version" "${next}"
-
-            if cmp -s "${formula}" "${next}"; then
-              rm "${next}"
-            else
-              mv "${next}" "${formula}"
-              printf '%s\n' "${formula}" >> "${changed_files}"
-              printf 'formula=%s\n' "${formula}"
-              printf 'repository=%s\n' "${repository}"
-              printf 'version=%s\n' "${version}"
-            fi
-          done
-
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git grep -h -E '^[[:space:]]*# yuna-release:' -- Casks Formula |
+            awk '{print $3}' | sort -u > "$RUNNER_TEMP/sources"
+          test -s "$RUNNER_TEMP/sources"
+          while read -r repo; do
+            gh api "repos/$repo/releases/latest" | python3 -I .github/update.py "$repo"
+          done < "$RUNNER_TEMP/sources"
           git diff --check
-          if [ -s "${changed_files}" ]; then
-            while IFS= read -r formula; do
-              brew style "${formula}"
-            done < "${changed_files}"
-            git diff -- Casks Formula
-          fi
+          git diff -- Casks Formula
+          if [ "$DRY_RUN" = true ] || git diff --quiet; then exit 0; fi
 
-          if [ "${dry_run}" = 'true' ]; then
-            exit 0
-          fi
-
-          if [ -s "${changed_files}" ]; then
-            while IFS= read -r formula; do
-              git add -- "${formula}"
-            done < "${changed_files}"
-            git commit -m 'brew: update releases'
-          fi
-
-          # An unchanged bot branch can still contain an unpublished update.
-          if git diff --quiet origin/main HEAD; then
-            echo 'The published tap is current.'
-            exit 0
-          fi
-          git push origin "${branch}"
-          pr=$(gh pr list --base main --head "${branch}" --state open --json number --jq '.[0].number')
-          if [ -z "${pr}" ]; then
-            gh pr create --base main --head "${branch}" --title 'brew: update releases' --body 'Update packages to the current stable release.'
-          fi
-
-          # GITHUB_TOKEN opens PRs whose automatic build needs human approval.
-          # Weekly maintenance accepts the normal build dispatched for this commit.
-          commit=$(git rev-parse HEAD)
-          # A GitHub startup failure never ran the build. Try again on the next update.
-          build_exists=$(gh run list --workflow build-pr.yml --event workflow_dispatch --commit "${commit}" \
-            --json conclusion --jq 'any(.[]; .conclusion != "cancelled" and .conclusion != "startup_failure")')
-          if [ "${build_exists}" = 'false' ]; then
-            gh workflow run build-pr.yml --ref "${branch}" -f ref="${commit}"
+          git add -- Casks Formula
+          tree=$(git write-tree)
+          branch="bot/tap-$tree"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            git fetch --depth=2 origin "$branch"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
+            test "$(git rev-parse 'FETCH_HEAD^')" = "$(git rev-parse HEAD)"
+            head=$(git rev-parse FETCH_HEAD)
           else
-            echo "The formula build has already been dispatched for ${commit}."
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore: update Homebrew releases'
+            head=$(git rev-parse HEAD)
+            git push origin "HEAD:refs/heads/$branch"
           fi
+          pr=$(gh pr list --base main --head "$branch" --json number --jq '.[0].number')
+          if [ -z "$pr" ]; then
+            url=$(gh pr create --head "$branch" --base main --title 'chore: update Homebrew releases' --body 'Update declared packages from stable GitHub releases.')
+            pr=${url##*/}
+          fi
+          printf 'head=%s\npr=%s\n' "$head" "$pr" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: update
+    if: needs.update.outputs.head != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-pr.yml
+    with:
+      ref: ${{ needs.update.outputs.head }}
+
+  merge:
+    needs: [update, verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge only the verified update against its original base
+        shell: sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ needs.update.outputs.head }}
+          BASE_SHA: ${{ needs.update.outputs.base }}
+          PR: ${{ needs.update.outputs.pr }}
+        run: |
+          set -eu
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE_SHA"
+          gh pr view "$PR" --json baseRefName,isCrossRepository,isDraft,headRefOid,author,state |
+            jq -e '.state == "OPEN" and .baseRefName == "main" and .isCrossRepository == false and
+              .isDraft == false and .headRefOid == env.HEAD_SHA and .author.login == "app/github-actions"'
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
+          test "$(gh pr view "$PR" --json state --jq .state)" = MERGED
