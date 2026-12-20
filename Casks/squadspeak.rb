@@ -4,9 +4,9 @@ cask "squadspeak" do
   # yuna-release-asset: squadspeak-macos-x86_64.zip
   arch arm: "arm64", intel: "x86_64"
 
-  version "2026.12.7"
-  sha256 arm:   "703b979670fe28875ef15d793f5c58bf358a50e9c1e8b3eb1328d71f41964424",
-         intel: "5dd12b25396478a44f01d762029167fcd3ec197474454a93ac0488d9e6ae0846"
+  version "2026.12.20"
+  sha256 arm:   "a6d1def06547fbc35bb60d0d9186002c2efddc6dba0735e8c7cbc58079b87fc9",
+         intel: "7f628e15df3b5911bd83e4530047a218c151d05d08733ed9c04aaf7f3c004851"
 
   url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-macos-#{arch}.zip"
   name "SquadSpeak"
