@@ -1,6 +1,11 @@
 name: 🍺 CI · Formula
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
   pull_request:
     branches:
       - main
@@ -27,23 +32,20 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - run: python3 -I .github/test-update.py
 
       - name: "🍺 Audit"
         id: audit
         shell: sh
         run: |
           set -eu
-          git diff --name-only --diff-filter=AM origin/main...HEAD -- Casks Formula | while IFS= read -r formula; do
-            case "${formula}" in
-              Casks/*)
-                brew style "${formula}"
-                ;;
-              Formula/*)
-                brew style "${formula}"
-                ;;
-            esac
-          done
-          formulae=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- Formula | jq -Rsc 'split("\n") | map(select(endswith(".rb"))) | map(split("/")[-1] | sub("\\.rb$"; ""))')
+          git diff --name-only --diff-filter=AM origin/main...HEAD -- Casks Formula > "$RUNNER_TEMP/changed"
+          while IFS= read -r formula; do
+            brew style "${formula}"
+          done < "$RUNNER_TEMP/changed"
+          formulae=$(jq -Rsc 'split("\n") | map(select(startswith("Formula/") and endswith(".rb"))) | map(split("/")[-1] | sub("\\.rb$"; ""))' "$RUNNER_TEMP/changed")
           echo "changed-formulae=${formulae}" >> "${GITHUB_OUTPUT}"
 
   linux:
