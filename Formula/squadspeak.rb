@@ -1,20 +1,20 @@
 class Squadspeak < Formula
   desc "Voice and chat for local networks and private servers"
   homepage "https://yunabraska.github.io/SquadSpeak/"
-  version "2026.12.7"
+  version "2026.12.20"
   license "GPL-3.0-only"
 
   if OS.linux? && Hardware::CPU.intel?
     # yuna-release: YunaBraska/SquadSpeak
     # yuna-release-asset: squadspeak-linux-x86_64.tar.gz
     url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-linux-x86_64.tar.gz"
-    sha256 "3e8a3547e6b069cf75de3217bc60cf1ea86e6116ba3e8d2369281ef3d5a6ad21"
+    sha256 "df150585674ecca005def4af386e43e044e8c683f45760a909cd5482accdc331"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     # yuna-release-asset: squadspeak-linux-aarch64.tar.gz
     url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-linux-aarch64.tar.gz"
-    sha256 "9f842a38833986fc7ee0afd68f8ac703d24e1cc41003e0253cef06e7ee2ac38f"
+    sha256 "7c14f3035981f66b2fd4501ecf36dc00f0a0719a0f158452716e0cf0e1047113"
   end
 
   depends_on :linux
