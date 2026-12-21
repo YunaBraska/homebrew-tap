@@ -1,8 +1,8 @@
 cask "sentrio" do
   # yuna-release: YunaBraska/Sentrio
-  version "2026.12.8"
+  version "2026.12.21"
   # yuna-release-asset: Sentrio-{version}.zip
-  sha256 "c46c2f442680cb9fc6e82461766f20c78edad7bbd16c4230ef621c5692c9cdeb"
+  sha256 "ee899fd0ca91f7eabc14cfbfefddc0e0f4a6477086976fdf1d917039dbfc3a81"
 
   url "https://github.com/YunaBraska/Sentrio/releases/download/#{version}/Sentrio-#{version}.zip",
       verified: "github.com/YunaBraska/Sentrio/"
