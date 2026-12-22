@@ -4,9 +4,9 @@ cask "squadspeak" do
   # yuna-release-asset: squadspeak-macos-x86_64.zip
   arch arm: "arm64", intel: "x86_64"
 
-  version "2026.12.20"
-  sha256 arm:   "a6d1def06547fbc35bb60d0d9186002c2efddc6dba0735e8c7cbc58079b87fc9",
-         intel: "7f628e15df3b5911bd83e4530047a218c151d05d08733ed9c04aaf7f3c004851"
+  version "2026.12.22"
+  sha256 arm:   "8a8fe43f4f16d392daf23d41b36cf8db2583f078624bd5ed6181c8dae78c30f2",
+         intel: "99c445b12c69f01c8d67646d0f7a8d5dc3db7c8e76827e57f8d25de9c7f8c092"
 
   url "https://github.com/YunaBraska/SquadSpeak/releases/download/#{version}/squadspeak-macos-#{arch}.zip"
   name "SquadSpeak"
@@ -18,8 +18,10 @@ cask "squadspeak" do
     strategy :github_latest
   end
 
-  depends_on macos: :ventura
+  depends_on macos: :sonoma
 
   app "squadspeak.app"
   binary "#{appdir}/squadspeak.app/Contents/MacOS/squadspeak"
+
+  caveats "SquadSpeak requires macOS 14.4 or newer."
 end
