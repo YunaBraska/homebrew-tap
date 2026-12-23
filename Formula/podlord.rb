@@ -1,6 +1,6 @@
 class Podlord < Formula
   desc "Desktop Kubernetes control center"
-  homepage "https://github.com/YunaBraska/podlord"
+  homepage "https://yunabraska.github.io/podlord/"
   version "2026.12.15"
 
   if OS.linux? && Hardware::CPU.intel?
@@ -27,8 +27,7 @@ class Podlord < Formula
 
   def caveats
     <<~EOS
-      PodLord uses system OpenGL and PulseAudio libraries.
-      On Ubuntu or Debian, install libopengl0 and libpulse0 if needed.
+      For Linux desktop libraries and first-time setup, see #{homepage}install.html#homebrew
     EOS
   end
 
