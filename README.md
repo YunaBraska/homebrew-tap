@@ -4,16 +4,36 @@ This repository is a Homebrew tap for projects under `YunaBraska`.
 
 ## Install
 
-```bash
-brew tap yunabraska/tap
-brew install --cask yunabraska/tap/podlord      # macOS
-brew install --formula yunabraska/tap/podlord   # Linux
-brew install --cask yunabraska/tap/squadspeak   # macOS
-brew install --formula yunabraska/tap/squadspeak # Linux
-brew install --cask yunabraska/tap/issuelight   # macOS
-brew install --cask yunabraska/tap/pearchha     # macOS
-brew install --cask yunabraska/tap/sentrio      # macOS
+Run the command for your app and operating system. Homebrew adds the tap
+automatically if you do not have it yet.
+
+| App | macOS | Linux |
+| --- | --- | --- |
+| IssueLight | `brew install --cask yunabraska/tap/issuelight` | |
+| PearchHA | `brew install --cask yunabraska/tap/pearchha` | |
+| PodLord | `brew install --cask yunabraska/tap/podlord` | `brew install --formula yunabraska/tap/podlord` |
+| Sentrio | `brew install --cask yunabraska/tap/sentrio` | |
+| SquadSpeak | `brew install --cask yunabraska/tap/squadspeak` | `brew install --formula yunabraska/tap/squadspeak` |
+
+## Homebrew cannot find the app
+
+If Homebrew reports that a cask is unavailable or a file does not exist,
+check the app name above and run `brew tap-info yunabraska/tap`.
+
+- If **From** points to this GitHub repository, run `brew update` and retry the install command.
+- If **From** points to a local folder, `brew update` only checks that folder.
+  To switch from an old local copy to the public repository, run the two commands
+  below. Skip this step if you need to keep a custom mirror.
+
+```sh
+brew tap --custom-remote yunabraska/tap https://github.com/YunaBraska/homebrew-tap.git
+brew update
 ```
+
+Run `brew tap-info yunabraska/tap` again. Check that the app is listed under
+**Casks** on macOS or **Formulae** on Linux, then retry the install command.
+
+## Release automation
 
 Casks and formulae are updated automatically from public upstream GitHub Releases.
 
