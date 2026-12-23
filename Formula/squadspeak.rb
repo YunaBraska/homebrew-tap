@@ -26,8 +26,7 @@ class Squadspeak < Formula
 
   def caveats
     <<~EOS
-      The Linux package targets Ubuntu 26.04 and uses its Qt, audio and codec libraries.
-      See #{homepage}install.html for the system prerequisites.
+      For Linux desktop libraries and first-time setup, see #{homepage}install.html#homebrew
     EOS
   end
 

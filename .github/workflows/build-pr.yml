@@ -27,6 +27,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      # setup-homebrew checks out the triggering SHA, not the updater's proposed commit.
+      - name: Set up Homebrew
+        id: brew
+        uses: Homebrew/actions/setup-homebrew@a3493777b0b3a3c94d72caf072fbc211ce2c4ee8
       - name: "🧑‍💻 Checkout"
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
@@ -36,14 +40,36 @@ jobs:
 
       - run: python3 -I .github/test-update.py
 
-      - name: "🍺 Audit"
+      - name: "🍺 Check changed packages and install macOS apps"
         id: audit
+        env:
+          TAP: ${{ steps.brew.outputs.tap-name }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
         shell: sh
         run: |
           set -eu
+          test -n "$TAP"
+          test "$(git -C "$(brew --repository "$TAP")" rev-parse HEAD)" = "$(git rev-parse HEAD)"
           git diff --name-only --diff-filter=AM origin/main...HEAD -- Casks Formula > "$RUNNER_TEMP/changed"
           while IFS= read -r formula; do
             brew style "${formula}"
+            case "$formula" in Casks/*.rb) ;; *) continue ;; esac
+            package="$TAP/$(basename "$formula" .rb)"
+            dir=$(mktemp -d "$RUNNER_TEMP/apps.XXXXXX")
+            brew install --cask --appdir="$dir" "$package" </dev/null
+            set -- "$dir"/*.app
+            test "$#" -eq 1
+            codesign --verify --deep --strict "$1"
+            spctl --assess --type execute "$1"
+            plist="$1/Contents/Info.plist"
+            version=$(plutil -extract CFBundleShortVersionString raw "$plist")
+            minimum=$(plutil -extract LSMinimumSystemVersion raw "$plist")
+            brew info --json=v2 --cask "$package" | jq -e --arg v "$version" --arg os "$minimum" '
+              .casks[0] | .installed == $v and .version == $v and
+              .depends_on.macos[">="] == [($os | split(".")[0])] and
+              (($os | test("^[0-9]+(\\.0)*$")) or (.caveats // "" | contains("macOS " + $os + " ")))' ||
+              { echo "::error file=$formula::Installed app requires macOS $minimum and reports $version. Check the cask version, minimum and caveats."; exit 1; }
+            brew uninstall --cask "$package"
           done < "$RUNNER_TEMP/changed"
           formulae=$(jq -Rsc 'split("\n") | map(select(startswith("Formula/") and endswith(".rb"))) | map(split("/")[-1] | sub("\\.rb$"; ""))' "$RUNNER_TEMP/changed")
           echo "changed-formulae=${formulae}" >> "${GITHUB_OUTPUT}"
@@ -60,14 +86,14 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Set up Homebrew
+        id: brew
+        uses: Homebrew/actions/setup-homebrew@a3493777b0b3a3c94d72caf072fbc211ce2c4ee8
       - name: Checkout the verified ref
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - name: Set up Homebrew
-        id: brew
-        uses: Homebrew/actions/setup-homebrew@a3493777b0b3a3c94d72caf072fbc211ce2c4ee8
       - name: Install Linux desktop runtime prerequisites
         run: |
           sudo apt-get update
@@ -86,6 +112,7 @@ jobs:
         run: |
           set -eu
           test -n "${TAP}"
+          test "$(git -C "$(brew --repository "$TAP")" rev-parse HEAD)" = "$(git rev-parse HEAD)"
           formulae=$(printf '%s\n' "${FORMULAE}" | jq -er '.[]')
           failed=0
           for formula in ${formulae}; do

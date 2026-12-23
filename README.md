@@ -44,8 +44,10 @@ SHA-256 digests and updates versions and checksums. URLs use `#{version}`.
 The weekly dispatcher requests a sync when a release appears. Daily reconciliation
 also catches releases outside that batch. Manual runs preview changes by default.
 
-The tap runs the same formula checks on the exact generated commit in a read-only
-job. It merges only its own update PR after verification, provided both the head
+The tap installs changed casks in isolated folders, checks their signatures
+and matches each installed version and macOS requirement to the cask. Linux
+formulae are installed and tested on both architectures. The tap merges only
+its own update PR after verification, provided both the head
 and base are unchanged. An unchanged version with different checksums needs review.
 
 An architecture-specific cask keeps Homebrew's normal `arch` and dual
