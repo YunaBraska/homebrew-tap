@@ -41,8 +41,8 @@ Add one `# yuna-release: owner/repository` marker and one
 `# yuna-release-asset: name-{version}.zip` marker for each platform asset. The
 tap reads the latest stable releases, verifies changed downloads against GitHub's
 SHA-256 digests and updates versions and checksums. URLs use `#{version}`.
-The weekly dispatcher requests a sync when a release appears. Daily reconciliation
-also catches releases outside that batch. Manual runs preview changes by default.
+The tap checks at 11:47, 14:47 and 17:47 UTC on Mondays and at 20:37 UTC
+every day. Manual runs preview changes by default.
 
 The tap installs changed casks in isolated folders, checks their signatures
 and matches each installed version and macOS requirement to the cask. Linux
