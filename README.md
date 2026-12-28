@@ -43,6 +43,8 @@ tap reads the latest stable releases, verifies changed downloads against GitHub'
 SHA-256 digests and updates versions and checksums. URLs use `#{version}`.
 The tap checks at 11:47, 14:47 and 17:47 UTC on Mondays and at 20:37 UTC
 every day. Manual runs preview changes by default.
+Each product gets its own checks and pull request. Its cask and formula stay
+together. A failure leaves that product unchanged and the next one still runs.
 
 The tap installs changed casks in isolated folders, checks their signatures
 and matches each installed version and macOS requirement to the cask. Linux
