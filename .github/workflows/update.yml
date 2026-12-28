@@ -18,89 +18,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  update:
+  sources:
+    name: 🔎 Find packages
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     outputs:
-      head: ${{ steps.sync.outputs.head }}
-      base: ${{ steps.sync.outputs.base }}
-      pr: ${{ steps.sync.outputs.pr }}
+      repos: ${{ steps.list.outputs.repos }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
           ref: main
-      - id: sync
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DRY_RUN: ${{ inputs.dry_run }}
-        shell: sh
+          persist-credentials: false
+      - id: list
         run: |
-          set -eu
-          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          git grep -h -E '^[[:space:]]*# yuna-release:' -- Casks Formula |
-            awk '{print $3}' | sort -u > "$RUNNER_TEMP/sources"
-          test -s "$RUNNER_TEMP/sources"
-          while read -r repo; do
-            gh api "repos/$repo/releases/latest" | python3 -I .github/update.py "$repo"
-          done < "$RUNNER_TEMP/sources"
-          git diff --check
-          git diff -- Casks Formula
-          if [ "$DRY_RUN" = true ] || git diff --quiet; then exit 0; fi
+          set -euo pipefail
+          repos=$(git grep -h -E '^[[:space:]]*# yuna-release:' -- Casks Formula |
+            jq -Rsc 'split("\n") | map(select(length > 0) | split(" ")[-1]) | unique')
+          echo "repos=$repos" >> "$GITHUB_OUTPUT"
 
-          git add -- Casks Formula
-          tree=$(git write-tree)
-          branch="bot/tap-$tree"
-          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
-            git fetch --depth=2 origin "$branch"
-            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$tree"
-            test "$(git rev-parse 'FETCH_HEAD^')" = "$(git rev-parse HEAD)"
-            head=$(git rev-parse FETCH_HEAD)
-          else
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore: update Homebrew releases'
-            head=$(git rev-parse HEAD)
-            git push origin "HEAD:refs/heads/$branch"
-          fi
-          pr=$(gh pr list --base main --head "$branch" --json number --jq '.[0].number')
-          if [ -z "$pr" ]; then
-            url=$(gh pr create --head "$branch" --base main --title 'chore: update Homebrew releases' --body 'Update declared packages from stable GitHub releases.')
-            pr=${url##*/}
-          fi
-          printf 'head=%s\npr=%s\n' "$head" "$pr" >> "$GITHUB_OUTPUT"
-
-  verify:
-    needs: update
-    if: needs.update.outputs.head != ''
-    permissions:
-      contents: read
-    uses: ./.github/workflows/build-pr.yml
-    with:
-      ref: ${{ needs.update.outputs.head }}
-
-  merge:
-    needs: [update, verify]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
+  update:
+    name: 🍺 ${{ matrix.repo }}
+    needs: sources
+    strategy:
+      fail-fast: false
+      # Each merge changes the base. Start the next product from the new main.
+      max-parallel: 1
+      matrix:
+        repo: ${{ fromJSON(needs.sources.outputs.repos) }}
     permissions:
       contents: write
       pull-requests: write
-    steps:
-      - name: Merge only the verified update against its original base
-        shell: sh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ needs.update.outputs.head }}
-          BASE_SHA: ${{ needs.update.outputs.base }}
-          PR: ${{ needs.update.outputs.pr }}
-        run: |
-          set -eu
-          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$BASE_SHA"
-          gh pr view "$PR" --json baseRefName,isCrossRepository,isDraft,headRefOid,author,state |
-            jq -e '.state == "OPEN" and .baseRefName == "main" and .isCrossRepository == false and
-              .isDraft == false and .headRefOid == env.HEAD_SHA and .author.login == "app/github-actions"'
-          gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"
-          test "$(gh pr view "$PR" --json state --jq .state)" = MERGED
+    uses: ./.github/workflows/update-product.yml
+    with:
+      repo: ${{ matrix.repo }}
+      dry_run: ${{ inputs.dry_run || false }}

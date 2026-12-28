@@ -38,7 +38,8 @@ class ApiDocCrafter < Formula
   end
 
   test do
-    system({ "adc_output_dir" => testpath/"swagger_output" }, bin/"api-doc-crafter")
+    ENV["adc_output_dir"] = (testpath/"swagger_output").to_s
+    system bin/"api-doc-crafter"
     assert_path_exists testpath/"swagger_output/index.html"
   end
 end
