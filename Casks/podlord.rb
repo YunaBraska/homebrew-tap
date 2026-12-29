@@ -4,9 +4,9 @@ cask "podlord" do
   # yuna-release-asset: podlord-native-macos-x64.zip
   arch arm: "arm64", intel: "x64"
 
-  version "2026.12.15"
-  sha256 arm:   "2218233e64b78765c05c575b68cad63fb610459537f62ddc126b001bd831ebc5",
-         intel: "436e1071d5e25aad2b2d7b2adb4981c1cc265bc5421950d2cd9acc8627b5caf2"
+  version "2026.12.28"
+  sha256 arm:   "b61f148bd4215b878459a58f81a6400975ad424474472cfdf702c2cb7ec50ea2",
+         intel: "3a196a6762900c030ee7a08e1e9feabefda286b4314851555d8b2a8eff45eec2"
 
   url "https://github.com/YunaBraska/podlord/releases/download/#{version}/podlord-native-macos-#{arch}.zip"
   name "Podlord"

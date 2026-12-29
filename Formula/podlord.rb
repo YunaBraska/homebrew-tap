@@ -1,19 +1,19 @@
 class Podlord < Formula
   desc "Desktop Kubernetes control center"
   homepage "https://yunabraska.github.io/podlord/"
-  version "2026.12.15"
+  version "2026.12.28"
 
   if OS.linux? && Hardware::CPU.intel?
     # yuna-release: YunaBraska/podlord
     # yuna-release-asset: podlord-native-linux-x64.tar.gz
     url "https://github.com/YunaBraska/podlord/releases/download/#{version}/podlord-native-linux-x64.tar.gz"
-    sha256 "75d0b6f80e456a8903ec4d7db3c40c90b8956f97d455b83f7cf265a2593a8868"
+    sha256 "bad3eb3b0494f51cdb0fc2d25bf1ca055df6cf22bd8516eb53ca54d3a63cddde"
   end
 
   if OS.linux? && Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
     # yuna-release-asset: podlord-native-linux-arm64.tar.gz
     url "https://github.com/YunaBraska/podlord/releases/download/#{version}/podlord-native-linux-arm64.tar.gz"
-    sha256 "2af5bd7844f72c0738f555f3959fb0d4d7b903f3d41ce3f43ac1243c9c430808"
+    sha256 "f10d94da04971a40354f17f72c89139f2cee12d33231f30b2cfd9bfb2baef68c"
   end
 
   license "MIT"
